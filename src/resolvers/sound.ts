@@ -32,8 +32,15 @@ export async function retrieveSound(
 	// Check the source of the sound
 	if (args.uuid.startsWith("freesound")) {
 		// Get the freesound id from the uuid
-		let freesoundId = +args.uuid.split(":")[1]
+		let freesoundId = Number(args.uuid.split(":")[1])
 		let sound = await getSound(freesoundId)
+
+		if (sound == null) {
+			return {
+				caching: false,
+				data: null
+			}
+		}
 
 		return {
 			caching: true,
@@ -187,9 +194,9 @@ export async function listSounds(
 		}
 
 		let initialSearchResult = await searchSounds({ pageSize: 1 })
-		let totalItems = initialSearchResult.count
+		let totalItems = initialSearchResult?.count ?? 0
 
-		if (items.length < take) {
+		if (totalItems > 0 && items.length < take) {
 			take = take - items.length
 
 			let pages = Math.floor(totalItems / take)
@@ -201,28 +208,30 @@ export async function listSounds(
 				pageSize: take
 			})
 
-			for (let item of searchResult.results) {
-				items.push({
-					id: BigInt(item.id),
-					uuid: await generateUuidForFreesoundItem(item.id),
-					userId: BigInt(0),
-					name: item.name,
-					description: item.description,
-					audioFileUrl: item.previews["preview-hq-mp3"],
-					type: item.type,
-					channels: item.channels,
-					sampleRate: item.samplerate,
-					duration: new Prisma.Decimal(item.duration),
-					source: item.url,
-					tags: item.tags,
-					createdAt: null,
-					updatedAt: null
-				})
+			if (searchResult) {
+				for (let item of searchResult.results) {
+					items.push({
+						id: BigInt(item.id),
+						uuid: await generateUuidForFreesoundItem(item.id),
+						userId: BigInt(0),
+						name: item.name,
+						description: item.description,
+						audioFileUrl: item.previews["preview-hq-mp3"],
+						type: item.type,
+						channels: item.channels,
+						sampleRate: item.samplerate,
+						duration: new Prisma.Decimal(item.duration),
+						source: item.url,
+						tags: item.tags,
+						createdAt: null,
+						updatedAt: null
+					})
+				}
 			}
 		}
 
 		return {
-			caching: true,
+			caching: totalItems > 0,
 			data: {
 				total: totalItems,
 				items
