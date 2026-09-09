@@ -28,7 +28,7 @@ export async function cachingResolver(
 ) {
 	if (process.env.CACHING == "false") {
 		let result: QueryResult<any> = await resolver(parent, args, context)
-		return result.data
+		return result?.data ?? null
 	}
 
 	// Check if the result is cached
@@ -37,19 +37,26 @@ export async function cachingResolver(
 		parent?.uuid,
 		args
 	)
-	let cachedResult = await context.redis.get(key)
-
-	if (cachedResult != null) {
-		return JSON.parse(cachedResult)
+	try {
+		let cachedResult = await context.redis.get(key)
+		if (cachedResult != null) {
+			return JSON.parse(cachedResult)
+		}
+	} catch {
+		// Cache failures (including invalid JSON) must not fail the query.
 	}
 
 	// Call the resolver function and save the result, if caching is enabled
 	let result: QueryResult<any> = await resolver(parent, args, context)
 
-	if (result.caching) {
-		await context.redis.set(key, JSON.stringify(result.data))
-		await context.redis.expire(key, 60 * 60 * 24) // Expire after 1 day
+	if (result?.caching) {
+		try {
+			// Set value and expiry atomically; a disconnect cannot leave an immortal key.
+			await context.redis.set(key, JSON.stringify(result.data), { EX: 60 * 60 * 24 })
+		} catch {
+			// The successfully loaded result is still usable without the cache.
+		}
 	}
 
-	return result.data
+	return result?.data ?? null
 }

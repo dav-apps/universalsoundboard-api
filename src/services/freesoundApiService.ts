@@ -18,6 +18,8 @@ export async function getSound(id: number): Promise<{
 		let result = await axios({
 			method: "get",
 			url: `https://freesound.org/apiv2/sounds/${id}/`,
+			timeout: 10000,
+			signal: AbortSignal.timeout(10000),
 			headers: {
 				Authorization: `Token ${process.env.FREESOUND_API_KEY}`
 			},
@@ -29,17 +31,17 @@ export async function getSound(id: number): Promise<{
 
 		return result.data
 	} catch (error) {
-		console.error(error)
+		console.warn("Freesound sound request failed", axios.isAxiosError(error) ? error.code : "UNKNOWN")
 		return null
 	}
 }
 
-export async function searchSounds(params?: {
+export async function searchSounds(params: {
 	query?: string
 	sort?: string
 	page?: number
 	pageSize?: number
-}): Promise<{
+} = {}): Promise<{
 	count: number
 	results: {
 		id: number
@@ -61,6 +63,8 @@ export async function searchSounds(params?: {
 		let result = await axios({
 			method: "get",
 			url: `https://freesound.org/apiv2/search/text`,
+			timeout: 10000,
+			signal: AbortSignal.timeout(10000),
 			headers: {
 				Authorization: `Token ${process.env.FREESOUND_API_KEY}`
 			},
@@ -76,7 +80,7 @@ export async function searchSounds(params?: {
 
 		return result.data
 	} catch (error) {
-		console.log(error)
+		console.warn("Freesound search request failed", axios.isAxiosError(error) ? error.code : "UNKNOWN")
 		return null
 	}
 }

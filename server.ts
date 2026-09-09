@@ -6,7 +6,7 @@ import express from "express"
 import http from "http"
 import cors from "cors"
 import { PrismaClient } from "@prisma/client"
-import { createClient } from "redis"
+import { createRedisCache } from "./src/services/redisService.js"
 import {
 	Dav,
 	User,
@@ -28,13 +28,8 @@ const httpServer = http.createServer(app)
 export const prisma = new PrismaClient()
 
 //#region Redis config
-export const redis = createClient({
-	url: process.env.REDIS_URL,
-	database: process.env.ENVIRONMENT == "production" ? 7 : 6 // production: 7, staging: 6
-})
-
-redis.on("error", err => console.log("Redis Client Error", err))
-await redis.connect()
+export const redis = createRedisCache()
+if (process.env.CACHING != "false") redis.start()
 //#endregion
 
 let schema = makeExecutableSchema({
@@ -44,7 +39,18 @@ let schema = makeExecutableSchema({
 
 const server = new ApolloServer({
 	schema,
-	plugins: [ApolloServerPluginDrainHttpServer({ httpServer })]
+	plugins: [
+		ApolloServerPluginDrainHttpServer({ httpServer }),
+		{
+			async serverWillStart() {
+				return {
+					async drainServer() {
+						await redis.stop()
+					}
+				}
+			}
+		}
+	]
 })
 
 await server.start()

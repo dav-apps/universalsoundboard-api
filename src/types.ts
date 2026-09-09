@@ -1,10 +1,10 @@
 import { PrismaClient, Sound as SoundModel } from "@prisma/client"
-import { RedisClientType } from "redis"
+import type { CacheStore } from "./services/redisService.js"
 import { User as DavUser } from "dav-js"
 
 export interface ResolverContext {
 	prisma: PrismaClient
-	redis: RedisClientType
+	redis: CacheStore
 	accessToken?: string
 	user?: DavUser
 }
