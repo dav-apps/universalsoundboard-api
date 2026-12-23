@@ -18,6 +18,7 @@ import { throwApiError } from "./src/utils.js"
 import { apiErrors } from "./src/errors.js"
 import { typeDefs } from "./src/typeDefs.js"
 import { resolvers } from "./src/resolvers.js"
+import { setup as healthSetup } from "./src/endpoints/health.js"
 import { setup as webhookSetup } from "./src/endpoints/webhooks.js"
 import { setup as soundSetup } from "./src/endpoints/sound.js"
 
@@ -73,6 +74,7 @@ new Dav({
 })
 
 // Call setup functions of each endpoint file
+healthSetup(app)
 webhookSetup(app)
 soundSetup(app)
 
